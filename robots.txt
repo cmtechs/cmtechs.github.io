@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cmtechs.github.io/sitemap.xml
