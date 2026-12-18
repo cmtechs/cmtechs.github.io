@@ -1,0 +1,65 @@
+[
+ {
+  "id": "herd-run",
+  "name": "Herd Run",
+  "tag": "Runner",
+  "description": "Grow your capybara crew through math gates and dodge the hazards.",
+  "how": "Drag left and right, or use the arrow keys.",
+  "path": "games/herd-run/",
+  "thumb": "games/herd-run/thumb.png"
+ },
+ {
+  "id": "blade-flip",
+  "name": "Blade Flip",
+  "tag": "Arcade",
+  "description": "Flip the knife, slice the stacks and stick it high on the wall.",
+  "how": "Tap or press space to flip. Land tip first.",
+  "path": "games/blade-flip/",
+  "thumb": "games/blade-flip/thumb.png"
+ },
+ {
+  "id": "recoil-blast",
+  "name": "Recoil Blast",
+  "tag": "Action",
+  "description": "Shoot backward to fly forward with six different weapons.",
+  "how": "Tap or press space to fire. Aim backward to move forward.",
+  "path": "games/recoil-blast/",
+  "thumb": "games/recoil-blast/thumb.png"
+ },
+ {
+  "id": "snake",
+  "name": "Snake",
+  "tag": "Classic",
+  "description": "Eat apples and grow until you fill the whole board.",
+  "how": "Swipe, or use the arrow keys or WASD.",
+  "path": "games/snake/",
+  "thumb": "games/snake/thumb.png"
+ },
+ {
+  "id": "dash-run",
+  "name": "Dash Run",
+  "tag": "Runner",
+  "description": "Jump over blocks and grab stars in a fast purple sunset dash.",
+  "how": "Tap or press space to jump. Tap again in the air to double jump.",
+  "path": "games/dash-run/",
+  "thumb": "games/dash-run/thumb.png"
+ },
+ {
+  "id": "brick-smash",
+  "name": "Brick Smash",
+  "tag": "Arcade",
+  "description": "Bounce the ball, smash every brick and clear level after level.",
+  "how": "Drag to move the paddle. Tap to launch the ball.",
+  "path": "games/brick-smash/",
+  "thumb": "games/brick-smash/thumb.png"
+ },
+ {
+  "id": "tile-merge",
+  "name": "Tile Merge",
+  "tag": "Puzzle",
+  "description": "Slide and merge matching numbers to build the biggest tile.",
+  "how": "Swipe or use the arrow keys to slide tiles.",
+  "path": "games/tile-merge/",
+  "thumb": "games/tile-merge/thumb.png"
+ }
+]

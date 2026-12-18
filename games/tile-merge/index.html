@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tile Merge - Delta Games</title><meta name="description" content="Slide and merge matching numbers to build the biggest tile.">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#150a33;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none}
+canvas{position:fixed;inset:0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none;color:#fff;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#hud b{font-size:26px}#hud small{display:block;font-size:12px;opacity:.8;letter-spacing:.06em}
+#pb{pointer-events:auto;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:18px;font-weight:900;width:42px;height:42px;cursor:pointer}
+#ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(20,8,50,.55);padding:20px}
+#ov.on{display:flex}#ov h1{margin:0 0 6px;font-size:40px;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.4)}#ov p{margin:4px 0;font-size:18px;font-weight:700}#ov .go{margin-top:18px;font-size:22px;font-weight:900;animation:b 1s infinite}
+#ov .how{opacity:.8;font-size:14px;max-width:280px}#ov button{margin:8px 6px 0;border:0;border-radius:14px;padding:12px 22px;font-size:18px;font-weight:900;background:#ffd23f;color:#2b0a5e;cursor:pointer}
+@keyframes b{50%{transform:scale(1.07)}}</style></head><body>
+<canvas id="c"></canvas><div id="hud"><div><small>SCORE</small><b id="sc">0</b></div><div style="text-align:center"><small>BEST</small><b id="bs">0</b></div><button id="pb" aria-label="Pause">II</button></div>
+<div id="ov"></div>
+<script>
+const ID='tile-merge',NAME='Tile Merge',HOW='Swipe or use the arrow keys to slide tiles.';
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
+const W=360,H=640;let sc=1,ox=0,oy=0,dpr=1;
+function fit(){dpr=window.devicePixelRatio||1;const w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';sc=Math.min(w/W,h/H);ox=(w-W*sc)/2;oy=(h-H*sc)/2}
+addEventListener('resize',fit);fit();
+let save={};try{save=JSON.parse(localStorage['delta.'+ID]||'{}')}catch(e){}
+let best=save.best||0,score=0,state='ready',overAt=0;
+function persist(){try{localStorage['delta.'+ID]=JSON.stringify({best});localStorage['delta.'+ID+'.summary']=best?'Best '+best:''}catch(e){}}
+function hud(){document.getElementById('sc').textContent=Math.floor(score);document.getElementById('bs').textContent=best}
+function lg(e){return[(e.clientX-ox)/sc,(e.clientY-oy)/sc]}
+function show(){ov.className=state==='play'?'':'on';
+ if(state==='ready')ov.innerHTML='<h1>'+NAME+'</h1><p class="how">'+HOW+'</p><p>Best: '+best+'</p><p class="go">TAP ANYWHERE TO START</p>';
+ else if(state==='pause')ov.innerHTML='<h1>Paused</h1><button id="rs">Resume</button><button id="rt">Restart</button>';
+ else if(state==='over')ov.innerHTML='<h1>Game over</h1><p>Score: '+Math.floor(score)+'</p><p>Best: '+best+'</p><p class="go">TAP TO PLAY AGAIN</p>';
+ const a=document.getElementById('rs'),b=document.getElementById('rt');
+ if(a)a.onclick=e=>{e.stopPropagation();setPause(false)};if(b)b.onclick=e=>{e.stopPropagation();start()}}
+function start(){score=0;G.reset();state='play';hud();show()}
+function gameOver(){if(state!=='play')return;state='over';overAt=performance.now();if(score>best){best=Math.floor(score);persist()}hud();show()}
+function setPause(p){if(p&&state==='play'){state='pause';show()}else if(!p&&state==='pause'){state='play';last=performance.now();show()}}
+document.getElementById('pb').addEventListener('pointerdown',e=>{e.stopPropagation();setPause(state==='play')});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){setPause(state==='play');if(state==='pause'&&false)0;return}
+ if(state==='ready'||(state==='over'&&performance.now()-overAt>400)){if(e.key===' '||e.key==='Enter'){start();return}}
+ if(state==='play'){G.key&&G.key(e.key);if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault()}});
+document.addEventListener('pointerdown',e=>{
+ if(state==='ready'||(state==='over'&&performance.now()-overAt>400)){start();return}
+ if(state==='play'&&G.down){const[x,y]=lg(e);G.down(x,y)}});
+document.addEventListener('pointermove',e=>{if(state==='play'&&G.move){const[x,y]=lg(e);G.move(x,y)}});
+document.addEventListener('pointerup',e=>{if(state==='play'&&G.up){const[x,y]=lg(e);G.up(x,y)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+let last=performance.now();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;
+ if(state==='play'){G.step(dt);if(Math.floor(score)!==+document.getElementById('sc').textContent)hud()}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#150a33';cx.fillRect(0,0,innerWidth,innerHeight);
+ cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();G.draw(cx);cx.restore();
+ if(!window.__noLoop)requestAnimationFrame(loop)}
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function sky(a,b){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+const G=(function(){
+
+let g,moved=false,sx,sy,popT=0;const N=4,CS=76,GAP=8,BX=8,BY=150;
+const CL={0:['#3b1a85','#fff'],2:['#e9ddff','#3b1a85'],4:['#d1b8ff','#3b1a85'],8:['#ffb36b','#fff'],16:['#ff8a3d','#fff'],32:['#ff6b6b','#fff'],64:['#ff3d6b','#fff'],128:['#ffd23f','#2b0a5e'],256:['#ffc21a','#2b0a5e'],512:['#7ef0ff','#2b0a5e'],1024:['#5dc8ff','#fff'],2048:['#5dff9b','#2b0a5e']};
+function add(){const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!g[r][c])e.push([r,c]);if(!e.length)return;const[r,c]=e[Math.random()*e.length|0];g[r][c]=Math.random()<.9?2:4}
+function reset(){g=Array.from({length:N},()=>Array(N).fill(0));add();add();score=0}
+function slide(row){const a=row.filter(v=>v);let gain=0;for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;gain+=a[i];a.splice(i+1,1)}while(a.length<N)a.push(0);return[a,gain]}
+function mv(d){let ch=false,tot=0;const ng=g.map(r=>r.slice());
+ for(let i=0;i<N;i++){let line=[];for(let j=0;j<N;j++){line.push(d==='L'?ng[i][j]:d==='R'?ng[i][N-1-j]:d==='U'?ng[j][i]:ng[N-1-j][i])}
+  const[res,gain]=slide(line);tot+=gain;for(let j=0;j<N;j++){const v=res[j];if(d==='L')ng[i][j]=v;else if(d==='R')ng[i][N-1-j]=v;else if(d==='U')ng[j][i]=v;else ng[N-1-j][i]=v}}
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(ng[r][c]!==g[r][c])ch=true;
+ if(!ch)return;g=ng;score+=tot;add();popT=.15;if(!can())setTimeout(gameOver,350)}
+function can(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!g[r][c])return true;if(c<N-1&&g[r][c]===g[r][c+1])return true;if(r<N-1&&g[r][c]===g[r+1][c])return true}return false}
+function down(x,y){sx=x;sy=y;moved=false}
+function up(x,y){if(moved||sx==null)return;const dx=x-sx,dy=y-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;moved=true;mv(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))}
+function move(x,y){if(sx==null||moved)return;const dx=x-sx,dy=y-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>=40){moved=true;mv(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))}}
+function key(k){const m={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',a:'L',d:'R',w:'U',s:'D'};if(m[k])mv(m[k])}
+function step(dt){popT=Math.max(0,popT-dt)}
+function draw(c){sky('#2b0a5e','#5a2cb8');
+ c.fillStyle='#1d0a47';c.beginPath();c.roundRect?c.roundRect(0,BY-8,W,N*CS+(N+1)*GAP+8,16):c.rect(0,BY-8,W,360);c.fill();
+ c.textAlign='center';c.textBaseline='middle';
+ for(let r=0;r<N;r++)for(let k=0;k<N;k++){const v=g[r][k],x=BX+GAP+k*(CS+GAP),y=BY+GAP+r*(CS+GAP),col=CL[v]||['#5dff9b','#2b0a5e'];
+  c.fillStyle=col[0];c.beginPath();c.roundRect?c.roundRect(x,y,CS,CS,12):c.rect(x,y,CS,CS);c.fill();
+  if(v){c.fillStyle=col[1];c.font='900 '+(v>=1024?24:v>=128?30:36)+'px system-ui';c.fillText(v,x+CS/2,y+CS/2+2)}}
+ c.fillStyle='#fff';c.font='700 15px system-ui';c.fillText('Swipe or use arrow keys. Merge matching tiles.',W/2,BY+N*CS+(N+1)*GAP+34)}
+reset();
+return{reset,step,draw,down,up,move,key}
+
+})();
+persist();hud();show();requestAnimationFrame(loop);
+window.__game={get state(){return state},get score(){return score},start,G};
+</script></body></html>

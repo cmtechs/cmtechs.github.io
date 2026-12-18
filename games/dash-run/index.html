@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dash Run - Delta Games</title><meta name="description" content="Jump over blocks and grab stars in a fast purple sunset dash.">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#150a33;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none}
+canvas{position:fixed;inset:0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none;color:#fff;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#hud b{font-size:26px}#hud small{display:block;font-size:12px;opacity:.8;letter-spacing:.06em}
+#pb{pointer-events:auto;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:18px;font-weight:900;width:42px;height:42px;cursor:pointer}
+#ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(20,8,50,.55);padding:20px}
+#ov.on{display:flex}#ov h1{margin:0 0 6px;font-size:40px;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.4)}#ov p{margin:4px 0;font-size:18px;font-weight:700}#ov .go{margin-top:18px;font-size:22px;font-weight:900;animation:b 1s infinite}
+#ov .how{opacity:.8;font-size:14px;max-width:280px}#ov button{margin:8px 6px 0;border:0;border-radius:14px;padding:12px 22px;font-size:18px;font-weight:900;background:#ffd23f;color:#2b0a5e;cursor:pointer}
+@keyframes b{50%{transform:scale(1.07)}}</style></head><body>
+<canvas id="c"></canvas><div id="hud"><div><small>SCORE</small><b id="sc">0</b></div><div style="text-align:center"><small>BEST</small><b id="bs">0</b></div><button id="pb" aria-label="Pause">II</button></div>
+<div id="ov"></div>
+<script>
+const ID='dash-run',NAME='Dash Run',HOW='Tap or press space to jump. Tap again in the air to double jump.';
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
+const W=360,H=640;let sc=1,ox=0,oy=0,dpr=1;
+function fit(){dpr=window.devicePixelRatio||1;const w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';sc=Math.min(w/W,h/H);ox=(w-W*sc)/2;oy=(h-H*sc)/2}
+addEventListener('resize',fit);fit();
+let save={};try{save=JSON.parse(localStorage['delta.'+ID]||'{}')}catch(e){}
+let best=save.best||0,score=0,state='ready',overAt=0;
+function persist(){try{localStorage['delta.'+ID]=JSON.stringify({best});localStorage['delta.'+ID+'.summary']=best?'Best '+best:''}catch(e){}}
+function hud(){document.getElementById('sc').textContent=Math.floor(score);document.getElementById('bs').textContent=best}
+function lg(e){return[(e.clientX-ox)/sc,(e.clientY-oy)/sc]}
+function show(){ov.className=state==='play'?'':'on';
+ if(state==='ready')ov.innerHTML='<h1>'+NAME+'</h1><p class="how">'+HOW+'</p><p>Best: '+best+'</p><p class="go">TAP ANYWHERE TO START</p>';
+ else if(state==='pause')ov.innerHTML='<h1>Paused</h1><button id="rs">Resume</button><button id="rt">Restart</button>';
+ else if(state==='over')ov.innerHTML='<h1>Game over</h1><p>Score: '+Math.floor(score)+'</p><p>Best: '+best+'</p><p class="go">TAP TO PLAY AGAIN</p>';
+ const a=document.getElementById('rs'),b=document.getElementById('rt');
+ if(a)a.onclick=e=>{e.stopPropagation();setPause(false)};if(b)b.onclick=e=>{e.stopPropagation();start()}}
+function start(){score=0;G.reset();state='play';hud();show()}
+function gameOver(){if(state!=='play')return;state='over';overAt=performance.now();if(score>best){best=Math.floor(score);persist()}hud();show()}
+function setPause(p){if(p&&state==='play'){state='pause';show()}else if(!p&&state==='pause'){state='play';last=performance.now();show()}}
+document.getElementById('pb').addEventListener('pointerdown',e=>{e.stopPropagation();setPause(state==='play')});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){setPause(state==='play');if(state==='pause'&&false)0;return}
+ if(state==='ready'||(state==='over'&&performance.now()-overAt>400)){if(e.key===' '||e.key==='Enter'){start();return}}
+ if(state==='play'){G.key&&G.key(e.key);if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault()}});
+document.addEventListener('pointerdown',e=>{
+ if(state==='ready'||(state==='over'&&performance.now()-overAt>400)){start();return}
+ if(state==='play'&&G.down){const[x,y]=lg(e);G.down(x,y)}});
+document.addEventListener('pointermove',e=>{if(state==='play'&&G.move){const[x,y]=lg(e);G.move(x,y)}});
+document.addEventListener('pointerup',e=>{if(state==='play'&&G.up){const[x,y]=lg(e);G.up(x,y)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+let last=performance.now();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;
+ if(state==='play'){G.step(dt);if(Math.floor(score)!==+document.getElementById('sc').textContent)hud()}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#150a33';cx.fillRect(0,0,innerWidth,innerHeight);
+ cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();G.draw(cx);cx.restore();
+ if(!window.__noLoop)requestAnimationFrame(loop)}
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function sky(a,b){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+const G=(function(){
+
+let py,vy,jumps,obs,stars,dist,speed,gt,nextSp,t=0;
+const GY=520;
+function reset(){py=GY-44;vy=0;jumps=0;obs=[];stars=[];dist=0;speed=280;nextSp=500;t=0}
+function jump(){if(jumps<2){vy=jumps?-640:-780;jumps++}}
+function step(dt){t+=dt;speed=Math.min(640,280+dist/14);dist+=speed*dt;score=dist/10+score%1*0;
+ vy+=2100*dt;py+=vy*dt;if(py>=GY-44){py=GY-44;vy=0;jumps=0}
+ nextSp-=speed*dt;
+ if(nextSp<=0){const h=34+Math.random()*50,w=26+Math.random()*22;obs.push({x:W+20,w,h,k:Math.random()<.3?1:0});
+  if(Math.random()<.6)stars.push({x:W+20+Math.random()*160+60,y:GY-90-Math.random()*130,t:0});
+  nextSp=260+Math.random()*180+speed*.35}
+ for(const o of obs)o.x-=speed*dt;for(const s of stars)s.x-=speed*dt;
+ obs=obs.filter(o=>o.x>-80);stars=stars.filter(s=>s.x>-30&&!s.got);
+ const px=70,pw=30,ph=44;
+ for(const o of obs){const ot=GY-o.h;if(px+pw-6>o.x+4&&px+6<o.x+o.w-4&&py+ph>ot+6){gameOver();return}}
+ for(const s of stars){if(Math.abs(s.x-(px+pw/2))<22&&Math.abs(s.y-(py+ph/2))<30){s.got=1;score+=0;dist+=500}}}
+function down(){jump()}
+function key(k){if(k===' '||k==='ArrowUp'||k==='w')jump()}
+function draw(c){sky('#4b1fa0','#ff8fd0');
+ c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.arc(270,120,46,0,7);c.fill();
+ for(let i=0;i<3;i++){c.fillStyle=['#5a2cb8','#6a3ccc','#7b4ddb'][i];const off=-(dist*(.1+i*.08))%360;for(let k=-1;k<3;k++){c.beginPath();c.moveTo(off+k*360,GY);c.quadraticCurveTo(off+k*360+90+i*20,GY-180+i*40,off+k*360+200,GY);c.fill()}}
+ c.fillStyle='#2a0f63';c.fillRect(0,GY,W,H-GY);c.fillStyle='#ffd23f';c.fillRect(0,GY,W,5);
+ c.fillStyle='#3b1a85';for(let x=-(dist%48);x<W;x+=48)c.fillRect(x,GY+20,26,6);
+ for(const o of obs){c.fillStyle=o.k?'#ff5d8f':'#7ef0ff';rr0(c,o.x,GY-o.h,o.w,o.h,6);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(o.x+4,GY-o.h+4,o.w*.3,o.h-8)}
+ for(const s of stars){star(c,s.x,s.y+Math.sin(t*6+s.x)*3,11)}
+ const sq=jumps&&vy<0?.9:1;c.fillStyle='#ffd23f';rr0(c,70,py,30,44,10);c.fillStyle='#fff';c.fillRect(86,py+10,9,9);c.fillStyle='#2b0a5e';c.fillRect(90,py+13,5,5);
+ c.fillStyle='#ff8a3d';c.fillRect(64,py+22,8,10)}
+function rr0(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fill()}
+function star(c,x,y,r){c.fillStyle='#fff3a0';c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}c.closePath();c.fill()}
+reset();
+return{reset,step,draw,down,key}
+
+})();
+persist();hud();show();requestAnimationFrame(loop);
+window.__game={get state(){return state},get score(){return score},start,G};
+</script></body></html>

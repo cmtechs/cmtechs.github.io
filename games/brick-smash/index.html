@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Brick Smash - Delta Games</title><meta name="description" content="Bounce the ball, smash every brick and clear level after level.">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#150a33;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none}
+canvas{position:fixed;inset:0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none;color:#fff;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#hud b{font-size:26px}#hud small{display:block;font-size:12px;opacity:.8;letter-spacing:.06em}
+#pb{pointer-events:auto;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:18px;font-weight:900;width:42px;height:42px;cursor:pointer}
+#ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(20,8,50,.55);padding:20px}
+#ov.on{display:flex}#ov h1{margin:0 0 6px;font-size:40px;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.4)}#ov p{margin:4px 0;font-size:18px;font-weight:700}#ov .go{margin-top:18px;font-size:22px;font-weight:900;animation:b 1s infinite}
+#ov .how{opacity:.8;font-size:14px;max-width:280px}#ov button{margin:8px 6px 0;border:0;border-radius:14px;padding:12px 22px;font-size:18px;font-weight:900;background:#ffd23f;color:#2b0a5e;cursor:pointer}
+@keyframes b{50%{transform:scale(1.07)}}</style></head><body>
+<canvas id="c"></canvas><div id="hud"><div><small>SCORE</small><b id="sc">0</b></div><div style="text-align:center"><small>BEST</small><b id="bs">0</b></div><button id="pb" aria-label="Pause">II</button></div>
+<div id="ov"></div>
+<script>
+const ID='brick-smash',NAME='Brick Smash',HOW='Drag to move the paddle. Tap to launch the ball.';
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
+const W=360,H=640;let sc=1,ox=0,oy=0,dpr=1;
+function fit(){dpr=window.devicePixelRatio||1;const w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';sc=Math.min(w/W,h/H);ox=(w-W*sc)/2;oy=(h-H*sc)/2}
+addEventListener('resize',fit);fit();
+let save={};try{save=JSON.parse(localStorage['delta.'+ID]||'{}')}catch(e){}
+let best=save.best||0,score=0,state='ready',overAt=0;
+function persist(){try{localStorage['delta.'+ID]=JSON.stringify({best});localStorage['delta.'+ID+'.summary']=best?'Best '+best:''}catch(e){}}
+function hud(){document.getElementById('sc').textContent=Math.floor(score);document.getElementById('bs').textContent=best}
+function lg(e){return[(e.clientX-ox)/sc,(e.clientY-oy)/sc]}
+function show(){ov.className=state==='play'?'':'on';
+ if(state==='ready')ov.innerHTML='<h1>'+NAME+'</h1><p class="how">'+HOW+'</p><p>Best: '+best+'</p><p class="go">TAP ANYWHERE TO START</p>';
+ else if(state==='pause')ov.innerHTML='<h1>Paused</h1><button id="rs">Resume</button><button id="rt">Restart</button>';
+ else if(state==='over')ov.innerHTML='<h1>Game over</h1><p>Score: '+Math.floor(score)+'</p><p>Best: '+best+'</p><p class="go">TAP TO PLAY AGAIN</p>';
+ const a=document.getElementById('rs'),b=document.getElementById('rt');
+ if(a)a.onclick=e=>{e.stopPropagation();setPause(false)};if(b)b.onclick=e=>{e.stopPropagation();start()}}
+function start(){score=0;G.reset();state='play';hud();show()}
+function gameOver(){if(state!=='play')return;state='over';overAt=performance.now();if(score>best){best=Math.floor(score);persist()}hud();show()}
+function setPause(p){if(p&&state==='play'){state='pause';show()}else if(!p&&state==='pause'){state='play';last=performance.now();show()}}
+document.getElementById('pb').addEventListener('pointerdown',e=>{e.stopPropagation();setPause(state==='play')});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){setPause(state==='play');if(state==='pause'&&false)0;return}
+ if(state==='ready'||(state==='over'&&performance.now()-overAt>400)){if(e.key===' '||e.key==='Enter'){start();return}}
+ if(state==='play'){G.key&&G.key(e.key);if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault()}});
+document.addEventListener('pointerdown',e=>{
+ if(state==='ready'||(state==='over'&&performance.now()-overAt>400)){start();return}
+ if(state==='play'&&G.down){const[x,y]=lg(e);G.down(x,y)}});
+document.addEventListener('pointermove',e=>{if(state==='play'&&G.move){const[x,y]=lg(e);G.move(x,y)}});
+document.addEventListener('pointerup',e=>{if(state==='play'&&G.up){const[x,y]=lg(e);G.up(x,y)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+let last=performance.now();
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;
+ if(state==='play'){G.step(dt);if(Math.floor(score)!==+document.getElementById('sc').textContent)hud()}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#150a33';cx.fillRect(0,0,innerWidth,innerHeight);
+ cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();G.draw(cx);cx.restore();
+ if(!window.__noLoop)requestAnimationFrame(loop)}
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function sky(a,b){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+const G=(function(){
+
+let px,ball,bricks,lives,level,stuck,stuckT,cols=8,bw=40,bh=18;
+const PW=80,PY=590,COL=['#ff5d8f','#ff8a3d','#ffd23f','#7ef0ff','#8f7bff','#5dff9b','#ff8fd0','#a0e8ff'];
+function build(){bricks=[];const rows=Math.min(8,3+level);for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(level>2&&(c+r)%5===0&&Math.random()<.5)continue;bricks.push({x:20+c*bw,y:90+r*(bh+4),hp:(level>1&&r<Math.min(3,level-1))?2:1,col:COL[r%8]})}}
+function serve(){stuck=true;stuckT=1.8;ball={x:px,y:PY-12,vx:0,vy:0,r:7}}
+function reset(){px=W/2;lives=3;level=1;score=0;build();serve()}
+function launch(){if(!stuck)return;stuck=false;const sp=330+level*20,a=(-90+(Math.random()*50-25))*Math.PI/180;ball.vx=Math.cos(a)*sp;ball.vy=Math.sin(a)*sp}
+function move(x){px=Math.max(PW/2,Math.min(W-PW/2,x))}
+function down(x){move(x);launch()}
+function key(k){if(k==='ArrowLeft')move(px-34);if(k==='ArrowRight')move(px+34);if(k===' ')launch()}
+function step(dt){
+ if(stuck){ball.x=px;ball.y=PY-12;stuckT-=dt;if(stuckT<=0)launch();return}
+ const n=4;for(let i=0;i<n;i++){const d=dt/n;ball.x+=ball.vx*d;ball.y+=ball.vy*d;
+  if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx)}if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx)}
+  if(ball.y<ball.r+60){ball.y=ball.r+60;ball.vy=Math.abs(ball.vy)}
+  if(ball.vy>0&&ball.y+ball.r>=PY&&ball.y+ball.r<=PY+16&&Math.abs(ball.x-px)<=PW/2+ball.r){const off=(ball.x-px)/(PW/2),sp=Math.min(620,Math.hypot(ball.vx,ball.vy)*1.01),a=(-90+off*60)*Math.PI/180;ball.vx=Math.cos(a)*sp;ball.vy=Math.sin(a)*sp;ball.y=PY-ball.r}
+  for(const b of bricks){if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+bw-2&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+bh){
+    const ox=Math.min(ball.x+ball.r-b.x,b.x+bw-2-(ball.x-ball.r)),oy=Math.min(ball.y+ball.r-b.y,b.y+bh-(ball.y-ball.r));
+    if(ox<oy)ball.vx*=-1;else ball.vy*=-1;b.hp--;score+=b.hp?5:10;if(b.hp<=0)b.dead=1;break}}
+  bricks=bricks.filter(b=>!b.dead)}
+ if(!bricks.length){level++;build();serve();return}
+ if(ball.y>H+20){lives--;if(lives<=0){gameOver()}else serve()}}
+function draw(c){sky('#2b0a5e','#5a2cb8');
+ c.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<20;i++){c.beginPath();c.arc((i*97)%W,(i*181)%H,2+(i%3),0,7);c.fill()}
+ for(const b of bricks){c.fillStyle=b.hp>1?'#c9c9e8':b.col;c.beginPath();c.roundRect?c.roundRect(b.x,b.y,bw-2,bh,5):c.rect(b.x,b.y,bw-2,bh);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.fillRect(b.x+4,b.y+3,bw-10,3)}
+ c.fillStyle='#ffd23f';c.beginPath();c.roundRect?c.roundRect(px-PW/2,PY,PW,12,6):c.rect(px-PW/2,PY,PW,12);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(ball.x,ball.y,ball.r,0,7);c.fill();
+ c.font='bold 14px system-ui';c.fillStyle='#fff';c.textAlign='left';c.fillText('Lives '+'♥'.repeat(Math.max(0,lives)),12,626);c.textAlign='right';c.fillText('Level '+level,W-12,626);
+ if(stuck){c.textAlign='center';c.fillStyle='rgba(255,255,255,.85)';c.fillText('Tap to launch',W/2,PY-40)}}
+reset();
+return{reset,step,draw,down,move,key}
+
+})();
+persist();hud();show();requestAnimationFrame(loop);
+window.__game={get state(){return state},get score(){return score},start,G};
+</script></body></html>

@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://cmtechs.github.io/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/herd-run/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/blade-flip/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/recoil-blast/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/snake/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/dash-run/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/brick-smash/</loc></url>
+  <url><loc>https://cmtechs.github.io/games/tile-merge/</loc></url>
 </urlset>

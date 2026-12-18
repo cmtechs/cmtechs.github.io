@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Blade Flip - Delta Games</title>
+<meta name="description" content="Flip the knife, slice the stacks and stick it high on the wall. Free to play in your browser.">
+<link rel="stylesheet" href="../game.css">
+</head>
+<body>
+<div id="stage">
+<div id="hud" hidden>
+  <div class="bar"><span class="pill" id="lvl"></span><button class="small" id="pauseBtn" aria-label="Pause">❚❚ Pause</button><span class="pill coins"></span></div>
+  <div id="track"><b></b></div>
+  <div id="big"></div>
+  <div id="hint"></div>
+</div>
+<div class="screen" id="shop" hidden>
+  <div class="bar"><span class="pill coins"></span></div>
+  <h2 id="gname"></h2>
+  <div class="spacer"></div>
+  <div id="sheet">
+    <div class="tabs"><button data-tab="skin">Skins</button><button data-tab="bg">Backgrounds</button></div>
+    <div id="items"></div>
+    <button class="alt" id="buy" hidden></button>
+  </div>
+  <div id="start"></div>
+</div>
+<div class="screen" id="pause" hidden>
+  <h2>PAUSED</h2>
+  <button class="wide" id="resume">RESUME</button>
+  <button class="wide alt" id="restart">Restart level</button>
+  <button class="wide alt" id="toShop">Game menu</button>
+  <button class="small mute">Sound on</button>
+</div>
+<div class="screen end" id="result" hidden>
+  <h1 id="title"></h1><p id="msg"></p>
+  <div id="go"></div>
+  <button class="wide alt" id="rShop">Game menu</button>
+</div>
+</div>
+<script>window.DELTA_GAME={index:1,id:"blade-flip"};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../engine.js"></script>
+</body>
+</html>
